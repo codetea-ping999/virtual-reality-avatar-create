@@ -2,9 +2,14 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve, sep, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DEFAULT_AVATAR, normalizeAvatar } from './src/avatar.js';
+import { DEFAULT_RIG, normalizeRig } from './src/rig.js';
 
 const root = resolve(fileURLToPath(new URL('.', import.meta.url)));
-const port = Number(process.env.PORT || 4173);
+const port = process.env.PORT === undefined ? 4173 : Number(process.env.PORT);
+const host = process.env.HOST || '127.0.0.1';
+let liveState = { avatar: { ...DEFAULT_AVATAR }, rig: { ...DEFAULT_RIG } };
+const subscribers = new Set();
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -13,9 +18,72 @@ const types = {
   '.svg': 'image/svg+xml',
 };
 
-const server = createServer(async (req, res) => {
+function sendEvent(res) {
+  if (res.destroyed) return false;
+  const written = res.write(`data: ${JSON.stringify(liveState)}\n\n`);
+  if (!written && res.writableLength > 64 * 1024) res.destroy();
+  return written;
+}
+
+function localOrigin(origin) {
+  if (!origin) return true; // Non-browser local tools may omit Origin.
+  try {
+    const url = new URL(origin);
+    return url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname) && url.port === String(server.address()?.port ?? port);
+  } catch { return false; }
+}
+
+async function receiveState(req, res) {
+  if (!localOrigin(req.headers.origin) || req.headers['x-avatar-lab-client'] !== 'studio') {
+    res.writeHead(403).end('Forbidden');
+    return;
+  }
+  if (!String(req.headers['content-type'] || '').startsWith('application/json')) {
+    res.writeHead(415).end('JSON required');
+    return;
+  }
+  try {
+    let body = '';
+    for await (const chunk of req) {
+      body += chunk.toString('utf8');
+      if (Buffer.byteLength(body) > 16 * 1024) {
+        res.writeHead(413).end('Request too large');
+        return;
+      }
+    }
+    const candidate = JSON.parse(body);
+    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate) || (!candidate.avatar && !candidate.rig)) {
+      res.writeHead(400).end('Expected avatar and/or rig');
+      return;
+    }
+    if (candidate.avatar) liveState.avatar = normalizeAvatar(candidate.avatar);
+    if (candidate.rig) liveState.rig = normalizeRig(candidate.rig);
+    for (const client of subscribers) sendEvent(client);
+    res.writeHead(204).end();
+  } catch {
+    if (!res.headersSent) res.writeHead(400).end('Invalid JSON');
+  }
+}
+
+export const server = createServer(async (req, res) => {
+  const route = new URL(req.url, 'http://localhost').pathname;
+  if (route === '/api/state' && req.method === 'POST') return receiveState(req, res);
+  if (route === '/api/state' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+    return res.end(JSON.stringify(liveState));
+  }
+  if (route === '/api/events' && req.method === 'GET') {
+    if (subscribers.size >= 16) return res.writeHead(503).end('Too many viewers');
+    res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Content-Type-Options': 'nosniff', 'X-Accel-Buffering': 'no' });
+    res.write(': connected\n\n');
+    subscribers.add(res);
+    sendEvent(res);
+    const heartbeat = setInterval(() => { if (!res.destroyed) res.write(': heartbeat\n\n'); }, 15000);
+    req.on('close', () => { clearInterval(heartbeat); subscribers.delete(res); });
+    return;
+  }
   if (!['GET', 'HEAD'].includes(req.method)) {
-    res.writeHead(405, { Allow: 'GET, HEAD' }).end();
+    res.writeHead(405, { Allow: 'GET, HEAD, POST' }).end();
     return;
   }
 
@@ -46,4 +114,4 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(port, () => console.log(`Avatar Studio: http://localhost:${port}`));
+server.listen(port, host, () => console.log(`Avatar Studio: http://${host}:${server.address().port}`));
