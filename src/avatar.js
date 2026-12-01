@@ -156,13 +156,18 @@ export function applyPrompt(current, input) {
   for (const [index, item] of accessoryMentions.entries()) {
     const end = accessoryMentions[index + 1]?.match.index ?? text.length;
     const local = text.slice(item.match.index, end).split(/[、，,。]/)[0];
-    updates[item.field] = !REMOVE.test(local);
+    // English removal words come before the item ("remove headset", "without glasses"), so look at the
+    // words right before it as well; Japanese ones follow it ("メガネを外して") and are covered by `local`.
+    const before = text.slice(0, item.match.index);
+    const removedByPrefix = /(?:\bremove|\bwithout|\bno|\btake\s+off|\bdrop)\s+(?:the\s+|my\s+|a\s+)?$/i.test(before);
+    updates[item.field] = !(REMOVE.test(local) || removedByPrefix);
   }
 
+  // The more specific "濃い褐色" must be tested before the broader "褐色", otherwise it can never match.
   if (/色白|白い肌|fair skin/i.test(text)) updates.skinTone = '#f7cfbf';
   else if (/小麦色|日焼け肌|tan skin/i.test(text)) updates.skinTone = '#eac0a1';
-  else if (/褐色|ダークスキン|dark skin/i.test(text)) updates.skinTone = '#a66b55';
   else if (/濃い褐色|deep skin/i.test(text)) updates.skinTone = '#705041';
+  else if (/褐色|ダークスキン|dark skin/i.test(text)) updates.skinTone = '#a66b55';
 
   const nameMatch = text.match(/(?:名前|呼び名|name)\s*(?:を|は|:|：|=|に)?\s*([^\s、。！!]{1,24})/i);
   if (nameMatch) {

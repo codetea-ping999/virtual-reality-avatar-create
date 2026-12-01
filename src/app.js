@@ -6,6 +6,7 @@ const storageKey = 'avatar-lab-project-v1';
 const state = { avatar: { ...DEFAULT_AVATAR }, past: [], messages: [], colorField: 'hairColor' };
 let toastTimer;
 let mic = null;
+let micPending = false;
 
 function toast(message) {
   const node = $('toast');
@@ -187,6 +188,10 @@ async function stopMicrophone() {
 async function toggleMicrophone() {
   if (mic) { await stopMicrophone(); return; }
   if (!navigator.mediaDevices?.getUserMedia) { toast('マイクは localhost または HTTPS で利用できます'); return; }
+  // A second click while the permission prompt is open would acquire a second stream and lose the first.
+  if (micPending) return;
+  micPending = true;
+  $('mic').disabled = true;
   let stream;
   let context;
   try {
@@ -215,6 +220,9 @@ async function toggleMicrophone() {
     stream?.getTracks().forEach(track => track.stop());
     await context?.close().catch(() => {});
     toast('マイクを利用できません。ブラウザの許可をご確認ください');
+  } finally {
+    micPending = false;
+    $('mic').disabled = false;
   }
 }
 
