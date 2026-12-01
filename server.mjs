@@ -43,15 +43,18 @@ async function receiveState(req, res) {
     return;
   }
   try {
-    let body = '';
+    // Collect raw bytes and decode once: decoding chunk by chunk corrupts multibyte characters split across chunks.
+    const chunks = [];
+    let size = 0;
     for await (const chunk of req) {
-      body += chunk.toString('utf8');
-      if (Buffer.byteLength(body) > 16 * 1024) {
+      size += chunk.length;
+      if (size > 16 * 1024) {
         res.writeHead(413).end('Request too large');
         return;
       }
+      chunks.push(chunk);
     }
-    const candidate = JSON.parse(body);
+    const candidate = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate) || (!candidate.avatar && !candidate.rig)) {
       res.writeHead(400).end('Expected avatar and/or rig');
       return;
@@ -66,7 +69,13 @@ async function receiveState(req, res) {
 }
 
 export const server = createServer(async (req, res) => {
-  const route = new URL(req.url, 'http://localhost').pathname;
+  let route;
+  try {
+    route = new URL(req.url, 'http://localhost').pathname;
+  } catch {
+    res.writeHead(400).end('Bad request');
+    return;
+  }
   if (route === '/api/state' && req.method === 'POST') return receiveState(req, res);
   if (route === '/api/state' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });

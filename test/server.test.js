@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { request } from 'node:http';
 
 // The HTTP/SSE bridge is intentionally bound to loopback and needs no npm packages.
 test('local OBS bridge serves a transparent source and relays validated state', async t => {
@@ -62,4 +63,27 @@ test('local OBS bridge serves a transparent source and relays validated state', 
 
   const forbiddenFile = await fetch(`${base}/.git/config`);
   assert.equal(forbiddenFile.status, 404);
+
+  // A request target that URL parsing rejects must get a 400, not an unhandled exception.
+  const malformed = await new Promise((resolve, reject) => {
+    const req = request({ host: '127.0.0.1', port: server.address().port, path: '//', method: 'GET' }, res => { res.resume(); resolve(res.statusCode); });
+    req.on('error', reject);
+    req.end();
+  });
+  assert.ok([400, 404].includes(malformed));
+
+  // Multibyte characters split across TCP chunks must still decode correctly.
+  const body = Buffer.from(JSON.stringify({ avatar: { name: 'あいうえお' } }), 'utf8');
+  const split = body.indexOf(Buffer.from('あ')) + 1; // inside the first character
+  const streamed = await new Promise((resolve, reject) => {
+    const req = request({
+      host: '127.0.0.1', port: server.address().port, path: '/api/state', method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Avatar-Lab-Client': 'studio', 'Content-Length': body.length },
+    }, res => { res.resume(); resolve(res.statusCode); });
+    req.on('error', reject);
+    req.write(body.subarray(0, split));
+    setTimeout(() => req.end(body.subarray(split)), 30);
+  });
+  assert.equal(streamed, 204);
+  assert.equal((await (await fetch(`${base}/api/state`)).json()).avatar.name, 'あいうえお');
 });

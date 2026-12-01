@@ -21,18 +21,38 @@ async function flushPublish() {
   publishTimer = null;
   if (publishBusy) return;
   publishBusy = true;
-  while (publishDirty) {
+  let failed = false;
+  while (publishDirty && !failed) {
     publishDirty = false;
     try {
-      await fetch('/api/state', {
+      const response = await fetch('/api/state', {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Avatar-Lab-Client': 'studio' },
         body: JSON.stringify({ avatar: state.avatar, rig: state.rig }),
       });
-    } catch { /* A disconnected OBS bridge never prevents local editing. */ }
+      // 4xx means the bridge rejected the payload; retrying cannot help. Network errors and 5xx are retried.
+      if (response.status >= 500) throw new Error(`Bridge error ${response.status}`);
+    } catch {
+      // A disconnected OBS bridge never prevents local editing, but the latest state must reach it once it returns.
+      publishDirty = true;
+      failed = true;
+    }
   }
   publishBusy = false;
-  if (publishDirty && !publishTimer) schedulePublish();
+  if (publishDirty && !publishTimer) publishTimer = setTimeout(flushPublish, failed ? 2000 : 60);
 }
+
+// Send the final neutral pose while the page is going away; keepalive lets the request outlive the page.
+function publishNeutralOnUnload() {
+  if (!mic && state.rig.ParamMouthOpenY === 0) return;
+  state.rig = normalizeRig({ ...state.rig, ParamMouthOpenY: 0 });
+  try {
+    fetch('/api/state', {
+      method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Avatar-Lab-Client': 'studio' },
+      body: JSON.stringify({ avatar: state.avatar, rig: state.rig }),
+    }).catch(() => {});
+  } catch { /* Best effort only. */ }
+}
+let micPending = false;
 
 function toast(message) {
   const node = $('toast');
@@ -228,7 +248,7 @@ async function stopMicrophone() {
   if (!mic) return;
   const old = mic;
   mic = null;
-  cancelAnimationFrame(old.frame);
+  clearInterval(old.timer);
   old.stream.getTracks().forEach(track => track.stop());
   await old.context.close().catch(() => {});
   $('avatar-preview').classList.remove('speaking');
@@ -241,6 +261,10 @@ async function stopMicrophone() {
 async function toggleMicrophone() {
   if (mic) { await stopMicrophone(); return; }
   if (!navigator.mediaDevices?.getUserMedia) { toast('マイクは localhost または HTTPS で利用できます'); return; }
+  // A second click while the permission prompt is open would acquire a second stream and lose the first.
+  if (micPending) return;
+  micPending = true;
+  $('mic').disabled = true;
   let stream;
   let context;
   try {
@@ -251,7 +275,7 @@ async function toggleMicrophone() {
     analyser.fftSize = 1024;
     source.connect(analyser); // Never connect the microphone to speakers.
     const buffer = new Float32Array(analyser.fftSize);
-    const session = { stream, context, frame: 0 };
+    const session = { stream, context, timer: 0 };
     mic = session;
     function tick() {
       if (mic !== session) return;
@@ -259,8 +283,9 @@ async function toggleMicrophone() {
       const rms = Math.sqrt(buffer.reduce((sum, x) => sum + x * x, 0) / buffer.length);
       const mouth = microphoneToMouth(rms);
       if (Math.abs(mouth - state.rig.ParamMouthOpenY) > 0.045 || (mouth === 0 && state.rig.ParamMouthOpenY !== 0)) updateRig({ ParamMouthOpenY: mouth }, false);
-      session.frame = requestAnimationFrame(tick);
     }
+    // requestAnimationFrame is paused in hidden tabs, which would freeze the mouth open; a timer keeps sampling.
+    session.timer = setInterval(tick, 33);
     tick();
     $('mic-label').textContent = 'MIC ON';
     $('mic').classList.add('active');
@@ -270,6 +295,9 @@ async function toggleMicrophone() {
     stream?.getTracks().forEach(track => track.stop());
     await context?.close().catch(() => {});
     toast('マイクを利用できません。ブラウザの許可をご確認ください');
+  } finally {
+    micPending = false;
+    $('mic').disabled = false;
   }
 }
 
@@ -336,4 +364,7 @@ for (const slider of document.querySelectorAll('[data-rig-field]')) {
     updateRig(field === 'eyes' ? { ParamEyeLOpen: value, ParamEyeROpen: value } : { [field]: value });
   });
 }
-window.addEventListener('pagehide', () => { if (mic) { cancelAnimationFrame(mic.frame); mic.stream.getTracks().forEach(track => track.stop()); mic.context.close().catch(() => {}); mic = null; } });
+window.addEventListener('pagehide', () => {
+  publishNeutralOnUnload();
+  if (mic) { clearInterval(mic.timer); mic.stream.getTracks().forEach(track => track.stop()); mic.context.close().catch(() => {}); mic = null; }
+});
