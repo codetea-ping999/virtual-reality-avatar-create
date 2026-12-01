@@ -1,0 +1,14 @@
+{
+  "name": "virtual-reality-avatar-create",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A chat-driven 2D avatar studio, ready for future VTuber integrations",
+  "scripts": {
+    "dev": "node server.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
