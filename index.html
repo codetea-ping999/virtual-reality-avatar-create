@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#101021" />
+  <meta name="description" content="チャットで理想のVTuber風2Dアバターをデザインする、無料で動くローカルスタジオ。" />
+  <title>AVATAR LAB — Chat-driven Character Studio</title>
+  <link rel="stylesheet" href="./src/styles.css" />
+  <script type="module" src="./src/app.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand" aria-label="Avatar Lab">
+        <span class="brand-mark"><span class="brand-mark-core"></span></span>
+        <div><strong>AVATAR<span>LAB</span></strong><small>CHARACTER CREATION STUDIO</small></div>
+      </div>
+      <span class="topbar-status"><span class="live-dot"></span> LOCAL STUDIO <span class="header-divider">/</span> 2D BETA</span>
+      <button class="topbar-button" id="download-json" type="button"><span aria-hidden="true">↓</span> プロジェクト保存</button>
+    </header>
+
+    <main class="workspace">
+      <aside class="rail panel" aria-label="プロジェクトとプリセット">
+        <div class="rail-section">
+          <p class="eyebrow">YOUR WORKSPACE</p>
+          <h2>想像を、<br /><span>キャラクターに。</span></h2>
+          <p class="rail-description">言葉で伝えるだけ。少しずつ、あなただけのアバターを仕上げよう。</p>
+        </div>
+        <div class="rail-divider"></div>
+        <div class="rail-section">
+          <div class="section-heading"><span>STARTER CHARACTERS</span><span class="section-indicator">03</span></div>
+          <div class="preset-list" id="preset-list">
+            <button type="button" class="preset active" data-preset="luna"><span class="preset-portrait preset-luna">✦</span><span class="preset-info"><strong>Luna</strong><small>Dreamy / Cosmic</small></span><span class="preset-arrow">↗</span></button>
+            <button type="button" class="preset" data-preset="sora"><span class="preset-portrait preset-sora">✧</span><span class="preset-info"><strong>Sora</strong><small>Cool / Futuristic</small></span><span class="preset-arrow">↗</span></button>
+            <button type="button" class="preset" data-preset="momo"><span class="preset-portrait preset-momo">♡</span><span class="preset-info"><strong>Momo</strong><small>Sweet / Playful</small></span><span class="preset-arrow">↗</span></button>
+          </div>
+        </div>
+        <div class="rail-bottom">
+          <div class="tip-card"><span class="tip-icon">✳</span><strong>CREATIVE TIP</strong><p>「ピンクのツインテールにして、猫耳を付けて」と話しかけてみて。</p></div>
+          <p class="version">AVATAR LAB / v0.1.0 <span>✦</span></p>
+        </div>
+      </aside>
+
+      <section class="canvas-column" aria-labelledby="stage-heading">
+        <div class="canvas-heading"><div><p class="eyebrow">LIVE CHARACTER PREVIEW</p><h1 id="stage-heading">Character Canvas <span class="beta-pill">BETA</span></h1></div><span class="stage-live"><span class="live-dot"></span> LIVE PREVIEW</span></div>
+        <div class="stage-frame">
+          <div class="stage-watermark" aria-hidden="true">AVATAR <span>LAB</span></div>
+          <div class="avatar-preview" id="avatar-preview" aria-label="アバタープレビュー"></div>
+          <div class="stage-floating-tag"><span class="tag-symbol">✦</span><div><strong id="avatar-name">LUNA</strong><small>Original character · 2D</small></div></div>
+          <span class="stage-coordinate">440 × 560 / SVG</span>
+        </div>
+        <div class="toolbar" aria-label="プレビューの操作">
+          <div class="toolbar-left"><span class="toolbar-label">PREVIEW TOOLS</span><button class="tool-button" id="undo" type="button" title="前に戻す" aria-label="前に戻す">↶</button><button class="tool-button" id="reset" type="button" title="初期化" aria-label="初期化">↺</button><button class="tool-button mic-button" id="mic" type="button" title="マイクで口パクプレビュー（許可が必要）"><span aria-hidden="true">◉</span><span id="mic-label">MIC OFF</span></button></div>
+          <div class="toolbar-right"><button class="secondary-button" id="download-svg" type="button">SVG <span>↓</span></button><button class="primary-button" id="download-png" type="button">PNGで保存 <span>↗</span></button></div>
+        </div>
+
+        <div class="inspector panel" aria-labelledby="inspector-heading">
+          <div class="inspector-title"><div><p class="eyebrow">FINE TUNING</p><h2 id="inspector-heading">ディテール調整</h2></div><span class="inspector-badge">LIVE EDIT</span></div>
+          <div class="inspector-grid">
+            <label>髪型<select id="hair-style"><option value="long">ロング</option><option value="bob">ボブ</option><option value="short">ショート</option><option value="twintail">ツインテール</option><option value="ponytail">ポニーテール</option></select></label>
+            <label>衣装<select id="outfit"><option value="hoodie">パーカー</option><option value="jacket">ジャケット</option><option value="uniform">制服</option><option value="turtleneck">タートルネック</option></select></label>
+            <label>表情<select id="expression"><option value="smile">スマイル</option><option value="calm">クール</option><option value="wink">ウィンク</option><option value="surprised">びっくり</option></select></label>
+            <label>背景<select id="background"><option value="nebula">ネビュラ</option><option value="sunset">サンセット</option><option value="mint">ミント</option><option value="transparent">透明</option></select></label>
+          </div>
+          <div class="color-row" id="color-row"><span class="color-label">COLOR PALETTE</span><div class="color-tabs" role="group" aria-label="色を変更する箇所"><button class="color-tab active" data-color-field="hairColor" type="button">髪</button><button class="color-tab" data-color-field="eyeColor" type="button">瞳</button><button class="color-tab" data-color-field="outfitColor" type="button">衣装</button></div></div>
+          <div class="swatches" id="swatches" aria-label="カラーパレット"></div>
+        </div>
+      </section>
+
+      <section class="chat-panel panel" aria-labelledby="chat-heading">
+        <div class="chat-header"><div class="chat-avatar">✳</div><div><p class="eyebrow">YOUR CREATIVE PARTNER</p><h2 id="chat-heading">Design Assistant <span>✦</span></h2></div><span class="online-dot" title="ローカル動作"></span></div>
+        <div class="chat-context"><span>✧</span> <span>日本語で自由にオーダーしてね</span></div>
+        <div class="chat-messages" id="chat-messages" role="log" aria-live="polite" aria-relevant="additions">
+          <div class="chat-message assistant-message"><span class="chat-bubble-icon">✳</span><div class="bubble">こんにちは！アバターづくりを始めましょう ✨<br />髪型・色・目・服装・表情・アクセサリーなど、変えたいところを教えてください。<small>DESIGN ASSISTANT</small></div></div>
+        </div>
+        <div class="chat-compose">
+          <p class="compose-label">QUICK IDEAS <span>✦</span></p>
+          <div class="quick-prompts" id="quick-prompts"><button type="button" data-prompt="髪をピンクのツインテールにして">✦ ピンクのツインテール</button><button type="button" data-prompt="猫耳を付けて、笑顔にして">♡ 猫耳と笑顔</button><button type="button" data-prompt="青い目でクールな表情にして">✧ クールな青い目</button></div>
+          <form id="prompt-form" class="prompt-form"><label class="sr-only" for="prompt-input">アバターへの指示</label><textarea id="prompt-input" rows="2" maxlength="500" placeholder="どんなアバターにしたい？"></textarea><div class="prompt-actions"><span>↵ 送信 / Shift+↵ 改行</span><button id="send" type="submit" aria-label="メッセージを送信">↗</button></div></form>
+          <p class="chat-note">✳ ローカルのルールベースMVP / 外部AI送信なし</p>
+        </div>
+      </section>
+    </main>
+    <footer class="footer"><span>DESIGN YOUR OTHER SELF.</span><div><button type="button" id="import-json">プロジェクトを読み込む ↗</button><input type="file" id="import-input" accept="application/json,.json" hidden /></div><span>BUILT FOR CREATORS ✦</span></footer>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
