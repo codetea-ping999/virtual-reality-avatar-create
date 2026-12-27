@@ -67,7 +67,7 @@ function eye(x, expression, color, wink) {
     return `<g><path d="M${x - 27} 269 Q${x} 286 ${x + 27} 265" fill="none" stroke="#4c334e" stroke-width="7" stroke-linecap="round"/><path d="M${x - 19} 278 l-5 7 M${x + 18} 275 l6 7" stroke="#4c334e" stroke-width="3" stroke-linecap="round"/></g>`;
   }
   const height = expression === 'surprised' ? 27 : expression === 'calm' ? 17 : 23;
-  return `<g class="avatar-eye">
+  return `<g class="avatar-eye" data-eye="${x < 221 ? 'left' : 'right'}">
     <ellipse cx="${x}" cy="271" rx="29" ry="${height}" fill="#fff8fa"/>
     <ellipse cx="${x}" cy="272" rx="17" ry="${height - 3}" fill="${adjust(color, -28)}"/>
     <ellipse cx="${x}" cy="273" rx="11" ry="${height - 6}" fill="${color}"/>
@@ -132,10 +132,14 @@ export function renderAvatar(raw) {
     </defs>
     ${backgroundMarkup(a.background)}
     ${a.background === 'transparent' ? '' : '<circle cx="220" cy="263" r="198" fill="url(#shine)"/>'}
-    <g filter="url(#shadow)">
+    <g filter="url(#shadow)" data-rig="head-back">
       ${backHair(a.hairStyle, a.hairColor, darkHair)}
+    </g>
+    <g filter="url(#shadow)" data-rig="body">
       ${clothing(a.outfit, a.outfitColor)}
       <path d="M193 349 L190 402 Q218 425 251 401 L247 349" fill="${skinShadow}" stroke="${adjust(skinShadow, -15)}" stroke-width="3"/>
+    </g>
+    <g filter="url(#shadow)" data-rig="head-front">
       <ellipse cx="146" cy="280" rx="20" ry="30" fill="${skinShadow}"/>
       <ellipse cx="296" cy="280" rx="20" ry="30" fill="${skinShadow}"/>
       <path d="M142 215 Q144 132 222 135 Q304 142 301 218 L296 325 Q279 375 222 389 Q168 377 145 328Z" fill="${a.skinTone}" stroke="${skinShadow}" stroke-width="4"/>

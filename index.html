@@ -52,7 +52,7 @@
         </div>
         <div class="toolbar" aria-label="プレビューの操作">
           <div class="toolbar-left"><span class="toolbar-label">PREVIEW TOOLS</span><button class="tool-button" id="undo" type="button" title="前に戻す" aria-label="前に戻す">↶</button><button class="tool-button" id="reset" type="button" title="初期化" aria-label="初期化">↺</button><button class="tool-button mic-button" id="mic" type="button" title="マイクで口パクプレビュー（許可が必要）"><span aria-hidden="true">◉</span><span id="mic-label">MIC OFF</span></button></div>
-          <div class="toolbar-right"><button class="secondary-button" id="download-svg" type="button">SVG <span>↓</span></button><button class="primary-button" id="download-png" type="button">PNGで保存 <span>↗</span></button></div>
+          <div class="toolbar-right"><button class="secondary-button" id="open-perform" type="button">配信用ビュー ↗</button><button class="secondary-button" id="download-svg" type="button">SVG <span>↓</span></button><button class="primary-button" id="download-png" type="button">PNGで保存 <span>↗</span></button></div>
         </div>
 
         <div class="inspector panel" aria-labelledby="inspector-heading">
@@ -65,6 +65,14 @@
           </div>
           <div class="color-row" id="color-row"><span class="color-label">COLOR PALETTE</span><div class="color-tabs" role="group" aria-label="色を変更する箇所"><button class="color-tab active" data-color-field="hairColor" type="button">髪</button><button class="color-tab" data-color-field="eyeColor" type="button">瞳</button><button class="color-tab" data-color-field="outfitColor" type="button">衣装</button></div></div>
           <div class="swatches" id="swatches" aria-label="カラーパレット"></div>
+          <div class="rig-title"><div><p class="eyebrow">LIVE2D-STYLE PARAMETERS</p><h3>配信用モーション</h3></div><button id="reset-pose" type="button">ポーズをリセット ↺</button></div>
+          <div class="rig-grid">
+            <label>顔の左右 <output id="rig-angle-x">0°</output><input data-rig-field="ParamAngleX" type="range" min="-30" max="30" step="1" value="0" /></label>
+            <label>首の傾き <output id="rig-angle-z">0°</output><input data-rig-field="ParamAngleZ" type="range" min="-30" max="30" step="1" value="0" /></label>
+            <label>目の開閉 <output id="rig-eyes">100%</output><input data-rig-field="eyes" type="range" min="0" max="1" step="0.05" value="1" /></label>
+            <label>口の開閉 <output id="rig-mouth">0%</output><input data-rig-field="ParamMouthOpenY" type="range" min="0" max="1" step="0.05" value="0" /></label>
+          </div>
+          <div class="obs-row"><span><span class="live-dot"></span> OBSブラウザソースとローカル連携</span><button id="copy-obs" type="button">OBS用URLをコピー ↗</button></div>
         </div>
       </section>
 
