@@ -25,10 +25,16 @@ function display(state) {
 
 display({ avatar: DEFAULT_AVATAR, rig: DEFAULT_RIG });
 
+// Once the stream has delivered a state, a slower initial GET must not replace it
+// with an older snapshot: the server only sends again when something changes.
+let streamDelivered = false;
+
 async function initialSnapshot() {
   try {
     const response = await fetch('/api/state', { cache: 'no-store' });
-    if (response.ok) display(await response.json());
+    if (!response.ok) return;
+    const state = await response.json();
+    if (!streamDelivered) display(state);
   } catch { /* EventSource will retry. */ }
 }
 
@@ -36,7 +42,11 @@ if (typeof EventSource === 'function') {
   const stream = new EventSource('/api/events');
   stream.addEventListener('open', () => { status.textContent = '接続中 · LIVE'; });
   stream.addEventListener('message', event => {
-    try { display(JSON.parse(event.data)); } catch { /* Ignore malformed events. */ }
+    try {
+      const state = JSON.parse(event.data);
+      streamDelivered = true;
+      display(state);
+    } catch { /* Ignore malformed events. */ }
   });
   stream.addEventListener('error', () => { status.textContent = '接続を再試行中...'; });
   window.addEventListener('pagehide', () => stream.close());
